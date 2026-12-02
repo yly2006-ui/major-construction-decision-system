@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.sztb.imp.mapper.ImpRowDataMapper">
+
+    <!-- 某学年某数据类型下已入库的全部业务键。
+         关联 imp_batch 是为了拿到 year_id / data_type —— imp_row_data 本身没有这两列，
+         它只挂 import_id。只取 status='stored'：在途批次的行走还没定格，不算「既有数据」。 -->
+    <select id="selectStoredKeys" resultType="com.ruoyi.sztb.imp.domain.vo.ImpRowKeyVo">
+        select r.major_id     as majorId,
+               r.indicator_id as indicatorId,
+               r.data_year    as dataYear,
+               r.dim_key      as dimKey
+        from imp_row_data r
+        join imp_batch b on b.import_id = r.import_id
+        where b.year_id = #{yearId}
+          and b.data_type = #{dataType}
+          and b.status = 'stored'
+    </select>
+
+    <!-- 一批 (专业, 指标) 在上一期数据年份上已入库的值，环比突变校验的基准。
+         刻意不按 year_id / data_type 过滤：data_year 是绝对年份，上一期数据挂在哪一学年
+         导入的都仍是上一期，按学年过滤会让跨学年的基准取不到。
+         三个 in 集合由调用方保证非空（服务层先判空再进这条 SQL），故不写 <if> 兜底。 -->
+    <select id="selectStoredValues" resultType="com.ruoyi.sztb.imp.domain.vo.ImpRowValueVo">
+        select r.major_id     as majorId,
+               r.indicator_id as indicatorId,
+               r.data_year    as dataYear,
+               r.dim_key      as dimKey,
+               r.value_num    as valueNum
+        from imp_row_data r
+        join imp_batch b on b.import_id = r.import_id
+        where b.status = 'stored'
+          and r.major_id in
+          <foreach collection="majorIds" item="majorId" open="(" separator="," close=")">#{majorId}</foreach>
+          and r.indicator_id in
+          <foreach collection="indicatorIds" item="indicatorId" open="(" separator="," close=")">#{indicatorId}</foreach>
+          and r.data_year in
+          <foreach collection="dataYears" item="dataYear" open="(" separator="," close=")">#{dataYear}</foreach>
+    </select>
+</mapper>

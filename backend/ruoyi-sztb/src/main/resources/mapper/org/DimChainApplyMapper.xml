@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.sztb.org.mapper.DimChainApplyMapper">
+
+    <!-- 列表过滤（申请状态/发起专业/链名）由服务层用 Wrappers 拼装，本 mapper 无自定义 SQL -->
+</mapper>

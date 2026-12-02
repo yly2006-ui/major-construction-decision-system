@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.sztb.org.mapper.OrgCollegeMapper">
+
+    <!-- 统计指定学院编码是否已存在（含已逻辑删除的，因为唯一键不区分 del_flag） -->
+    <select id="countByCode" resultType="long">
+        select count(1)
+        from org_college
+        where college_code = #{collegeCode}
+    </select>
+
+    <!-- 统计该学院下有多少个专业（删除守卫） -->
+    <select id="countMajor" resultType="long">
+        select count(1)
+        from org_major
+        where college_id = #{collegeId}
+          and del_flag = '0'
+    </select>
+
+    <!--
+      学院「部门ID」下拉候选：未删除的 sys_dept，排除树根。
+      · del_flag = '0'：软删部门不出现在下拉里（del_flag=2 的历史部门里就有几个学院名）；
+      · parent_id <> 0：树根不是学院，学院只能挂到子部门上（当前根为 100「闽江学院」，
+        新增学院时自动建的映射部门挂在它下面；按 parent_id 判而不是写死 100，换根不用改这里）。
+      「专家库」不在这里排除，而是由服务层按部门名过滤 —— 本库 mapper XML 里没有任何中文 SQL 字面量，
+      中文比较统一走 Java 常量（同 EvalExpertAccountServiceImpl#resolveExpertDeptId），
+      免得 XML 编码万一被改坏时过滤静默失效、专家库混进下拉。
+      列别名逐个写死：本库 mybatis-config.xml 的 mapUnderscoreToCamelCase 是注释掉的（默认 false），
+      不写别名就全字段为 null。
+    -->
+    <select id="selectDeptOptions" resultType="com.ruoyi.sztb.org.domain.vo.CollegeDeptOptionVo">
+        select d.dept_id   as deptId,
+               d.dept_name as deptName
+        from sys_dept d
+        where d.del_flag = '0'
+          and d.parent_id &lt;&gt; 0
+        order by d.parent_id, d.order_num, d.dept_id
+    </select>
+
+    <!--
+      学院「学院管理员用户ID」下拉候选：已授 college_admin 角色、未删除，且**属于该学院**的 sys_user。
+      （select id 与列名沿用 dean 是历史命名：org_college.dean_user_id 建库时就叫这个。
+        身份只有一个 —— 108 dean「院长」角色已于 2026-09-27 废除，见 patch-20260927-retire-dean-role.sql。）
+      · 内连接 sys_user_role / sys_role：没授过角色的账号（含超管 admin）自然不出现；
+      · r.del_flag = '0'：软删角色不算数（同 UserRoleBindingMapper 的口径）；
+      · ★ 2026-10-10 按学院收窄：只留两种账号 —— 已绑定本学院（ext.college_id = 传参）
+        与尚未绑定任何学院（ext.college_id 为空，含 sys_user_ext 整行不存在）。
+        判据取 sys_user_ext.college_id 而不是 sys_user.dept_id：判权读的是前者
+        （FillPermissionSupport#currentScope），两者可以漂移（账号 239：业务绑学院 2、
+        部门却挂在根节点 100），按部门筛会挑出错的人。别的学院的学院管理员不再进候选，
+        避免「把本院的管理员指成别院账号」这种漂移（同 class 注释里 2026-10-10 记的那条）。
+      · 未绑定的账号要留在候选里：新账号在「用户绑定」页绑之前也没有归属，
+        而本页选人保存时会顺带调 college-bind 把归属写上（index.vue syncDeanCollegeBind），
+        一刀切只留已绑定的会让新学院初期一个候选都选不出来。
+      · 用 LEFT JOIN sys_user_ext：不写内连接 —— 整行不存在的账号同样要留在候选里。
+      · 排序把本学院已绑定的排前面（`college_id is null` 得 0/1，0 在前），
+        未绑定的跟在其后 —— 下拉默认滚到顶部看到的就是最相关的人。
+      · 不过滤 u.status：停用账号也可能是该学院当前已填的人，藏起来会让下拉框显示空白，
+        状态原样下发、由前端置灰（服务层还会把当前绑定兜底并进候选）。
+    -->
+    <select id="selectDeanOptions" resultType="com.ruoyi.sztb.org.domain.vo.CollegeDeanOptionVo">
+        select u.user_id                                          as userId,
+               ifnull(nullif(u.nick_name, ''), u.user_name)       as nickName,
+               u.user_name                                        as userName,
+               u.status                                           as status
+        from sys_user u
+                 join sys_user_role ur on ur.user_id = u.user_id
+                 join sys_role r on r.role_id = ur.role_id and r.del_flag = '0'
+                 left join sys_user_ext ext on ext.user_id = u.user_id
+        where r.role_key = 'college_admin'
+          and u.del_flag = '0'
+          and (ext.college_id = #{collegeId} or ext.college_id is null)
+        order by ext.college_id is null, u.user_id
+    </select>
+</mapper>

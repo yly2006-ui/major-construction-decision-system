@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.sztb.fill.mapper.FillIndustryEvidenceMapper">
+
+    <!-- 某条挂接链下的证据企业数（BR-FILL-02「每链 ≥3 家」的阈值校验） -->
+    <select id="countByMap" resultType="long">
+        select count(1)
+        from fill_industry_evidence
+        where map_id = #{mapId}
+    </select>
+
+    <!-- 某条挂接链下龙头/龙头配套的企业数（BR-FILL-02「含龙头或配套 ≥1 家」）。
+         口径必须与服务层回填 evidence_ok_flag 时用的 exists 保持一致，改一处要改两处。 -->
+    <select id="countDragonByMap" resultType="long">
+        select count(1)
+        from fill_industry_evidence
+        where map_id = #{mapId}
+          and ent_role in ('dragon', 'dragon_support')
+    </select>
+
+    <!-- 按挂接行批量删证据（重挂产业链、删挂接前先清）。
+         入参由服务层保证非空：空集合会拼出 in () 这种非法 SQL，直接把请求打成 500。 -->
+    <delete id="deleteByMapIds">
+        delete from fill_industry_evidence
+        where map_id in
+        <foreach collection="mapIds" item="mapId" open="(" separator="," close=")">
+            #{mapId}
+        </foreach>
+    </delete>
+</mapper>

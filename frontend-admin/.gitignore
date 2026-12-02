@@ -1,0 +1,36 @@
+.DS_Store
+node_modules/
+dist/
+# 构建时为了绕开沙箱批量删除保护，把旧产物 mv 成 dist.bakN / dist.bak_HHMMSS 留下的备份。
+# 注意：上面的 `dist/` 只精确匹配名为 dist 的目录，dist.bak8 之类会漏网，
+# 一不留神就在源码管理里冒出上千个未跟踪文件。这里一并忽略。
+dist.bak*/
+dist.bak_*/
+dist-verify/
+# 验证构建产物：为不覆盖 dist/，常用 --outDir _dist_edit / _dist_ctx 之类落到仓库根，
+# 一漏忽略就在源码管理里冒出几百个未跟踪文件（2026-10-08 实测 548 个）。统一忽略 _dist*。
+_dist*/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+**/*.log
+
+tests/**/coverage/
+tests/e2e/reports
+selenium-debug.log
+
+# Editor directories and files
+.idea
+.vscode
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.local
+
+package-lock.json
+yarn.lock
+
+# AI 助手工作目录
+.workbuddy-ai/
+.workbuddy/

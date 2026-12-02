@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.sztb.batch.mapper.EvalBatchMajorMapper">
+
+    <!-- 统计「批次+专业」是否已在范围内（uk_bm_batch_major），范围生成的幂等判重 -->
+    <select id="countByBatchMajor" resultType="long">
+        select count(1)
+        from eval_batch_major
+        where batch_id = #{batchId}
+          and major_id = #{majorId}
+    </select>
+
+    <!-- 统计批次已落范围行数 -->
+    <select id="countByBatch" resultType="long">
+        select count(1)
+        from eval_batch_major
+        where batch_id = #{batchId}
+    </select>
+
+    <!-- 查本批次已存在的专业ID，供范围生成时批量跳过重复行 -->
+    <select id="selectMajorIdsByBatch" resultType="java.lang.Long">
+        select major_id
+        from eval_batch_major
+        where batch_id = #{batchId}
+    </select>
+</mapper>

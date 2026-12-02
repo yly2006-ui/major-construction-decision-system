@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.sztb.org.mapper.DimSampleEnterpriseMapper">
+
+    <!-- 统计指定企业编码是否已存在（本表无 del_flag，物理行即全量） -->
+    <select id="countByCode" resultType="long">
+        select count(1)
+        from dim_sample_enterprise
+        where ent_code = #{entCode}
+    </select>
+
+    <!-- 统计指定统一社会信用代码是否已存在（uk_ent_uscc，本表无 del_flag，物理行即全量） -->
+    <select id="countByUscc" resultType="long">
+        select count(1)
+        from dim_sample_enterprise
+        where uscc = #{uscc}
+    </select>
+
+    <!-- 统计该企业被多少条挂链关系引用（删除守卫）；dim_enterprise_chain 已支持逻辑删除，软删掉的挂链不再阻止企业删除 -->
+    <select id="countEntChainRef" resultType="long">
+        select count(1)
+        from dim_enterprise_chain
+        where ent_id = #{entId}
+          and del_flag = '0'
+    </select>
+
+    <!-- 统计该企业被多少条专家企业关系引用（删除守卫，B 线表只读） -->
+    <select id="countExpertRelationRef" resultType="long">
+        select count(1)
+        from eval_expert_relation
+        where ent_id = #{entId}
+    </select>
+
+    <!-- 统计该企业被多少条岗位样本记录引用（删除守卫，A 线 04） -->
+    <select id="countPostEntRef" resultType="long">
+        select count(1)
+        from fill_post_enterprise
+        where ent_id = #{entId}
+    </select>
+
+    <!-- 统计该企业被多少条产业证据记录引用（删除守卫，A 线 04） -->
+    <select id="countIndustryEvidenceRef" resultType="long">
+        select count(1)
+        from fill_industry_evidence
+        where ent_id = #{entId}
+    </select>
+</mapper>

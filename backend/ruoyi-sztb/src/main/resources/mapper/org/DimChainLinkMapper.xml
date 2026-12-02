@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.sztb.org.mapper.DimChainLinkMapper">
+
+    <!-- 统计同链内环节名是否已存在（uk_link_chain_name，含已逻辑删除的，因为唯一键不区分 del_flag） -->
+    <select id="countByChainName" resultType="long">
+        select count(1)
+        from dim_chain_link
+        where chain_id = #{chainId}
+          and link_name = #{linkName}
+    </select>
+
+    <!-- 统计该环节被多少家企业挂接（删除守卫，只算未删除的挂链） -->
+    <select id="countEntChainRef" resultType="long">
+        select count(1)
+        from dim_enterprise_chain
+        where chain_id = #{chainId}
+          and link_id = #{linkId}
+          and del_flag = '0'
+    </select>
+</mapper>

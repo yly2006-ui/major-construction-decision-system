@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.sztb.org.mapper.DimEnterpriseChainMapper">
+
+    <!-- 统计「企业+链+环节」三元组是否已存在（uk_ec_ent_chain_link）；
+         含已逻辑删除的，因为唯一键 uk_ec_ent_chain_link 不区分 del_flag -->
+    <select id="countByUnique" resultType="long">
+        select count(1)
+        from dim_enterprise_chain
+        where ent_id = #{entId}
+          and chain_id = #{chainId}
+          and link_id = #{linkId}
+    </select>
+
+    <!-- 挂在某条产业链下的企业ID；distinct 必须有：同一家企业可在同链挂多个环节 -->
+    <select id="selectEntIdsByChain" resultType="java.lang.Long">
+        select distinct ent_id
+        from dim_enterprise_chain
+        where chain_id = #{chainId}
+          and del_flag = '0'
+    </select>
+</mapper>

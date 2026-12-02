@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.sztb.imp.mapper.DqTicketMapper">
+
+    <!-- 未闭环的三种状态：超时判定与在办口径共用，改状态字典时只改这里 -->
+    <sql id="unclosedStatus">
+        ('open', 'processing', 'escalated')
+    </sql>
+
+    <!-- 工单编号唯一性检查（派单时逐号试探，uk_ticket_code 兜底并发） -->
+    <select id="countByCode" resultType="long">
+        select count(1)
+        from dq_ticket
+        where ticket_code = #{ticketCode}
+    </select>
+
+    <!-- 按状态分组计数：闭环率 = closed / 总数，其余四项直接取分组结果 -->
+    <select id="countGroupByStatus" resultType="map">
+        select ticket_status as k, count(1) as c
+        from dq_ticket
+        <where>
+            <if test="importId != null">and import_id = #{importId}</if>
+            <if test="ownerUserId != null">and owner_user_id = #{ownerUserId}</if>
+        </where>
+        group by ticket_status
+    </select>
+
+    <!-- 超时未闭环数：sla_due_at 为空视为「没定过时限」，不计入超时 -->
+    <select id="countOverdue" resultType="long">
+        select count(1)
+        from dq_ticket
+        where ticket_status in <include refid="unclosedStatus"/>
+          and sla_due_at is not null
+          and sla_due_at &lt; now()
+          <if test="importId != null">and import_id = #{importId}</if>
+          <if test="ownerUserId != null">and owner_user_id = #{ownerUserId}</if>
+    </select>
+
+    <!-- 一张工单挂住的失败行数（列表页批量回填，一次查询覆盖整页） -->
+    <select id="countRowsByTicketIds" resultType="map">
+        select ticket_id as ticketId, count(1) as rowCount
+        from imp_error_row
+        where ticket_id in
+        <foreach collection="ticketIds" item="ticketId" open="(" separator="," close=")">
+            #{ticketId}
+        </foreach>
+        group by ticket_id
+    </select>
+</mapper>

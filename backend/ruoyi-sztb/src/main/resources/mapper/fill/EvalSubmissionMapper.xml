@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.sztb.fill.mapper.EvalSubmissionMapper">
+
+    <!-- 统计「批次+专业」是否已有册子（uk_sub_batch_major），册子生成器的幂等判重 -->
+    <select id="countByBatchMajor" resultType="long">
+        select count(1)
+        from eval_submission
+        where batch_id = #{batchId}
+          and major_id = #{majorId}
+    </select>
+
+    <!-- 取同前缀下已用掉的编码：序号段只有 3 位，不能靠 max+1（册子被清理后序号断档，
+         max+1 会撞上中间的空缺再叠一次唯一键冲突），故整段取回在内存里算最小可用序号。
+         入参形如 FILL-CS-%-2026，由服务层拼好通配符后传入。 -->
+    <select id="selectCodesByPrefix" resultType="java.lang.String">
+        select submission_code
+        from eval_submission
+        where submission_code like #{codePrefix}
+    </select>
+
+    <!-- 取批次的参评专业（册子生成的输入）。
+         join eval_batch_major 拿 year_id / college_id 两个冗余列（册子生成时直接抄进 eval_submission），
+         join org_major 只为过滤掉已逻辑删除的专业——专业档案被删了就不该再生成新册子。
+         只取 in_scope_flag='1'：本表无 del_flag，「排除某专业」的语义就是把它置 0（见 T04-1 的 A 线约定）。 -->
+    <select id="selectScopeMajors" resultType="map">
+        select bm.major_id   as majorId,
+               bm.college_id as collegeId,
+               bm.year_id    as yearId
+        from eval_batch_major bm
+        join org_major m on m.major_id = bm.major_id
+                        and m.del_flag = '0'
+        where bm.batch_id = #{batchId}
+          and bm.in_scope_flag = '1'
+        order by bm.college_id, bm.major_id
+    </select>
+</mapper>

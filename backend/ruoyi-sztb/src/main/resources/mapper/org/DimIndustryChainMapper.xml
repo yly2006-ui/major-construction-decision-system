@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.sztb.org.mapper.DimIndustryChainMapper">
+
+    <!-- 统计指定链编码是否已存在（含已逻辑删除的，因为唯一键不区分 del_flag） -->
+    <select id="countByCode" resultType="long">
+        select count(1)
+        from dim_industry_chain
+        where chain_code = #{chainCode}
+    </select>
+
+    <!-- 统计「链名+行业代码」联合键是否已存在（uk_chain_name_gb，BR-CHAIN-01；含已逻辑删除的，因为唯一键不区分 del_flag） -->
+    <select id="countByNameGb" resultType="long">
+        select count(1)
+        from dim_industry_chain
+        where chain_name = #{chainName}
+          and gb_code = #{gbCode}
+    </select>
+
+    <!-- 统计该链下有多少个环节（删除守卫） -->
+    <select id="countLink" resultType="long">
+        select count(1)
+        from dim_chain_link
+        where chain_id = #{chainId}
+          and del_flag = '0'
+    </select>
+
+    <!-- 统计该链被多少家企业挂接（删除守卫） -->
+    <select id="countEntChain" resultType="long">
+        select count(1)
+        from dim_enterprise_chain
+        where chain_id = #{chainId}
+          and del_flag = '0'
+    </select>
+
+    <!-- 统计有多少条申请单通过审批后落地成该链（删除守卫） -->
+    <select id="countApplyRef" resultType="long">
+        select count(1)
+        from dim_chain_apply
+        where created_chain_id = #{chainId}
+          and del_flag = '0'
+    </select>
+</mapper>

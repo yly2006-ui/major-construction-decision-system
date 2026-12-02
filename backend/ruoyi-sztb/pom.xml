@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>ruoyi</artifactId>
+        <groupId>com.ruoyi</groupId>
+        <version>3.9.2</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>ruoyi-sztb</artifactId>
+
+    <description>
+        sztb四图一表业务模块（A线：组织主数据/批次/导入/填报；B线：专家评审/快照审定/输出决策/支撑）
+    </description>
+
+    <dependencies>
+
+        <!-- 通用工具（含 spring-security、MyBatis-Plus，与 ruoyi-system 依赖保持同款） -->
+        <dependency>
+            <groupId>com.ruoyi</groupId>
+            <artifactId>ruoyi-common</artifactId>
+        </dependency>
+
+        <!-- 系统模块：专家登录链路需要 ISysUserService/SysRoleMapper（创建并绑定专家 sys_user） -->
+        <dependency>
+            <groupId>com.ruoyi</groupId>
+            <artifactId>ruoyi-system</artifactId>
+        </dependency>
+
+        <!-- Lombok（编译期注解处理器，只在编译期需要）
+             ruoyi-common 里的 lombok 是 provided + optional，不会传递到本模块，
+             所以凡是要用 @Getter/@Setter 等注解的模块都必须在这里自己声明一份。
+             仓库根目录的 lombok.config 里配了 copyableAnnotations，别删。 -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- MapStruct（编译期 Bean 映射；与 Lombok 配合必须在下方 annotationProcessorPaths 里同时声明三个处理器）
+             版本显式写死：根 pom 的 dependencyManagement 里没有这两项，不写版本 Maven 直接报
+             "'dependencies.dependency.version' ... is missing" 并拒绝解析本模块的 pom。 -->
+        <dependency>
+            <groupId>org.mapstruct</groupId>
+            <artifactId>mapstruct</artifactId>
+            <version>${mapstruct.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.mapstruct</groupId>
+            <artifactId>mapstruct-processor</artifactId>
+            <version>${mapstruct.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- 测试套件（JUnit 5 + Mockito + AssertJ，版本由根 pom 的 spring-boot-dependencies 托管）
+             仅 test classpath 生效，不进生产包。目前只覆盖快照冻结（模块 06 证据链入口）。 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <!-- 【关键配置，不要删】注解处理器清单与顺序
+                         顺序：lombok → lombok-mapstruct-binding → mapstruct-processor
+
+                         为什么必须有 lombok-mapstruct-binding：
+                         MapStruct 靠 getter/setter 发现属性，而 @Data 的 getter/setter 是 Lombok
+                         在编译期改写 AST 织进去的。两个处理器同轮次跑，顺序不保证时会出现
+                         MapStruct 先读类型（此时还没有 getter）→ 判定"无可映射属性"→
+                         生成 new 完直接 return 的空壳 Impl —— 编译通过，运行期所有字段全 null
+                         （2026-09-18 实测踩过，用的是 lombok 1.18.46）。
+                         这个空 jar 的唯一作用就是把顺序钉死：Lombok 先声明"我还在改这个类"，
+                         MapStruct 收到信号后推迟到后续轮次再读。
+
+                         另外：一旦配置 annotationProcessorPaths，javac 就只用这里列出的处理器，
+                         不再扫描 classpath。所以本模块要用的处理器必须全部登记在此，
+                         少一个对应注解就会静默失效（少了 lombok → 连 getter 都没有，编译报错；
+                         少了 mapstruct-processor → 不生成 Impl，启动时找不到 XxxConvert 之类的 Bean）。 -->
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>1.18.46</version>
+                        </path>
+                        <!-- 顺序关键项，不要挪到 mapstruct-processor 后面，也不要删 -->
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok-mapstruct-binding</artifactId>
+                            <version>${lombok-mapstruct-binding.version}</version>
+                        </path>
+                        <path>
+                            <groupId>org.mapstruct</groupId>
+                            <artifactId>mapstruct-processor</artifactId>
+                            <version>${mapstruct.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.sztb.fill.mapper.FillPostCourseMapMapper">
+
+    <!-- 批量删除多个岗位的三级映射（删除岗位、重排映射时先清）。
+         入参由服务层保证非空：空集合会拼出 in () 这种非法 SQL，直接把请求打成 500。 -->
+    <delete id="deleteByPostIds">
+        delete from fill_post_course_map
+        where post_id in
+        <foreach collection="postIds" item="postId" open="(" separator="," close=")">
+            #{postId}
+        </foreach>
+    </delete>
+</mapper>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.sztb.fill.mapper.FillAbilitySelfMapper">
+
+    <!-- 取当前生效的最大量表版本号（新建自评时的默认版本，BR-DICT-05 必须落库版本）。
+         表里没有 status='0' 的行时 max 返回 null，MyBatis 原样返回 null，由服务层决定兜底或报错。
+         ⚠️ 不要在这里加 coalesce 之类的兜底默认值：版本号是业务键，
+         编造一个库里不存在的版本会让自评行与量表对不上，事后无法复算。 -->
+    <select id="selectLatestScaleVersion" resultType="java.lang.String">
+        select max(scale_version)
+        from dim_anchor_scale
+        where status = '0'
+    </select>
+</mapper>

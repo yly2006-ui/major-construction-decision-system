@@ -1,0 +1,876 @@
+/* ---------------------------------------------------------------------------
+ * 图谱填报（产业图谱 / 岗位图谱 两个页面共用）
+ * 使用方：views/major/atlasIndustry.vue、views/major/atlasPost.vue
+ *         + views/major/atlas/AtlasBoard.vue
+ *
+ * ★ 全部规则都收在 `.atlas-page` 下：图标表格用了 `.cell` / `.atlas-row` 这类
+ *   通用名，不套一层容器会污染其它页面。
+ * ★ `.atlas-readonly`（AtlasReadonlyTable 的根节点）与 `.atlas-page` 并列取同一套
+ *   规则：专家评审 / 四图浏览里嵌的是只读表格，外层没有 `.atlas-page`，
+ *   少了这一支整张表会塌成竖排（每个单元格各占一行，真机踩过）。
+ * ★ 因为是全局样式（不是 scoped），EP 内部类（.el-textarea__inner）直接写即可，
+ *   不需要 :deep()。
+ * ------------------------------------------------------------------------- */
+
+.atlas-page,
+.atlas-readonly {
+  padding-bottom: 24px;
+
+  .sub-warn {
+    color: var(--el-color-warning, #e6a23c);
+  }
+
+  .atlas-alert {
+    margin-bottom: 12px;
+  }
+
+  /* 定位不到册子时的空态（不画空表） */
+  .atlas-empty {
+    padding: 24px 12px;
+    background: #fff;
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
+    border-radius: 8px;
+
+    .empty-tip {
+      max-width: 560px;
+      margin: 0 auto 16px;
+      font-size: 13px;
+      line-height: 1.8;
+      color: var(--el-text-color-secondary, #909399);
+    }
+  }
+
+  /* ===== 批次 + 专业 + 保存状态 ===== */
+  .atlas-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    background: #fff;
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
+    border-radius: 8px;
+  }
+
+  .meta-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .meta-label {
+    font-size: 13px;
+    color: var(--el-text-color-regular, #606266);
+  }
+
+  .meta-text {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--el-text-color-primary, #303133);
+  }
+
+  .batch-select {
+    width: 280px;
+  }
+
+  .meta-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--el-text-color-secondary, #909399);
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--el-color-info, #909399);
+    }
+
+    &.st-dirty .dot {
+      background: var(--el-color-warning, #e6a23c);
+    }
+
+    &.st-saving .dot {
+      background: var(--el-color-primary, #0a57f0);
+    }
+
+    &.st-saved .dot {
+      background: var(--el-color-success, #67c23a);
+    }
+
+    &.st-error,
+    &.st-conflict {
+      color: var(--el-color-danger, #f56c6c);
+
+      .dot {
+        background: var(--el-color-danger, #f56c6c);
+      }
+    }
+  }
+
+  /* ===== 图谱横幅 ===== */
+  .atlas-banner {
+    margin-bottom: 10px;
+    padding: 12px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #fff;
+    background: linear-gradient(135deg, #1f4e8c 0%, #0a57f0 100%);
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(10, 87, 240, 0.18);
+  }
+
+  /* ===== 图谱板 ===== */
+  .atlas-scroll {
+    overflow-x: auto;
+    overflow-y: visible;
+  }
+
+  .atlas-board {
+    /* 让板子跟着内容撑开（行有 min-width），而不是被父容器限死：
+       专家评审 / 四图浏览的左栏只有 600 来像素，宽度被父容器锁住时
+       board 的 overflow:hidden 会把右边几张列直接裁掉，且不出现滚动条。 */
+    width: max-content;
+    min-width: 100%;
+    background: #fff;
+    border: 1px solid var(--el-border-color, #dcdfe6);
+    border-radius: 10px;
+    /* 圆角要裁掉溢出的单元格；但 `overflow: hidden` 会把自己变成「滚动容器」，
+       里面的首列 position:sticky 就只相对它粘、永远粘不住（2026-11-11 实测）。
+       `clip` 同样裁切却不建立滚动容器 —— 先写 hidden 兜老浏览器，再写 clip 覆盖。 */
+    overflow: hidden;
+    overflow: clip;
+    box-shadow: 0 2px 12px rgba(10, 87, 240, 0.06);
+
+    /* 只读时（校领导 / 专家 / 册子已锁定）把输入框压成「像文本」，不抢视觉焦点 */
+    &.is-readonly {
+      .el-textarea__inner,
+      .el-input__inner {
+        background: transparent;
+        box-shadow: none;
+        cursor: default;
+      }
+    }
+  }
+
+  .atlas-row {
+    display: grid;
+    align-items: stretch;
+
+    & + .atlas-row {
+      border-top: 1px solid var(--el-border-color-lighter, #ebeef5);
+    }
+  }
+
+  /* 产业图 7 列 / 岗位图 6 列，列宽按内容长度估的，够放下两行中文。
+     首列要放「产业链名称」这种长词（集成电路设计与制造装备 = 11 字），
+     150~170px 只能露出六七个字，故加宽到 190~210px。 */
+  .industry-board .atlas-row {
+    grid-template-columns: 210px repeat(6, minmax(180px, 1fr));
+    min-width: 1290px;
+  }
+
+  .post-board .atlas-row {
+    grid-template-columns: 190px repeat(5, minmax(200px, 1fr));
+    min-width: 1190px;
+  }
+
+  .atlas-head-row .head-cell {
+    padding: 10px 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    text-align: center;
+    background: linear-gradient(135deg, #1f4e8c 0%, #2a6cb8 100%);
+    border-right: 1px solid rgba(255, 255, 255, 0.18);
+
+    &:last-child {
+      border-right: none;
+    }
+
+    /* 表头首列跟着一起贴左，否则数据列固定了、列名反而滚走 */
+    @media screen {
+      &:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 3;
+      }
+    }
+  }
+
+  .cell {
+    padding: 8px;
+    font-size: 12px;
+    border-right: 1px dashed var(--el-border-color-light, #e4e7ed);
+
+    &:last-child {
+      border-right: none;
+    }
+  }
+
+  .cell-first {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    background: #e8f1fc;
+
+    /* ★ 2026-11-11 测试记录第 1 条的另一半：表格比屏宽（产业图 1290px），
+       往右滚去填「核心课程」时，产业链那一列会整列出画 —— 用户就分不清自己在填哪一行。
+       让首列在横向滚动时贴住左边（只影响屏幕；打印/导出走各自的纸张版式，不受影响）。 */
+    @media screen {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      box-shadow: 1px 0 0 rgba(31, 78, 140, 0.12);
+    }
+
+    /* 岗位图首列按链段着色，与四图一表只读页保持一致 */
+    &.stage-up {
+      background: #e8f6ec;
+    }
+
+    &.stage-mid {
+      background: #e8f1fc;
+    }
+
+    &.stage-down {
+      background: #fdf0e6;
+    }
+
+    &.stage-none {
+      background: #f4f4f5;
+    }
+  }
+
+  .first-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+
+    /* 插槽进来的输入框/下拉要能撑满剩余宽度。
+       ★ textarea 的根类是 .el-textarea（不是 .el-input），漏了它会让首列的
+         多行输入缩成一行宽度 —— 产业链名称照样看不全。 */
+    > .el-input,
+    > .el-select,
+    > .el-textarea {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  .seq {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    line-height: 18px;
+    text-align: center;
+    font-size: 11px;
+    color: #fff;
+    background: #1f4e8c;
+    border-radius: 50%;
+  }
+
+  /* 岗位图的链段：固定文案，不是下拉 —— 三段各占一行，不需要选也不用选 */
+  .stage-fixed {
+    flex: none;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 24px;
+    color: #1f4e8c;
+  }
+
+  /* 首列上下两行：链段（固定）+ 产业链名称（手填） */
+  .first-stack {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  /* 一个链段可以挂多条产业链：每条一行输入（行尾删除），底部「新增产业链」 */
+  .chain-line {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    width: 100%;
+  }
+
+  .chain-input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+
+    /* 单行 input 与多行 textarea 两种根类都要压字号：12px 才能在 190px 首列里
+       放下「集成电路设计与制造装备」这种 11 字长词。 */
+    .el-input__inner,
+    .el-textarea__inner {
+      padding: 3px 8px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .el-input__inner {
+      height: 24px;
+    }
+
+    .el-textarea__inner {
+      min-height: 24px;
+    }
+  }
+
+  .chain-del {
+    flex: none;
+    height: auto;
+    padding: 0;
+    font-size: 12px;
+    color: var(--el-text-color-secondary, #909399);
+
+    &:hover {
+      color: var(--el-color-danger, #f56c6c);
+    }
+  }
+
+  .chain-add {
+    align-self: flex-start;
+    height: auto;
+    padding: 0;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+
+  .row-del {
+    align-self: flex-start;
+    height: auto;
+    padding: 0;
+    font-size: 11px;
+    color: var(--el-text-color-secondary, #909399);
+
+    &:hover {
+      color: var(--el-color-danger, #f56c6c);
+    }
+  }
+
+  .item-line {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+
+    & + .item-line {
+      margin-top: 4px;
+    }
+
+    .el-input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* ★ 用 textarea 而不是 input：图谱里的技能/能力描述经常二三十个字，
+       单行 input 会把内容裁掉（真机验收时「能用 EDA 进行 IC 设计与功能仿…」被切了尾巴），
+       录入方看不全就改不了。autosize 让它在 1~3 行之间自适应。 */
+    .el-textarea__inner {
+      padding: 3px 8px;
+      line-height: 1.5;
+      border-radius: 4px;
+    }
+
+    /* 企业佐证入口：常显（藏起来用户找不到），有附件时主色 + 数量 */
+    .item-ev {
+      flex: none;
+      padding: 0 2px;
+      color: var(--el-text-color-placeholder, #c0c4cc);
+      transition: color 0.15s;
+
+      .ev-num {
+        margin-left: 1px;
+        font-size: 10px;
+        font-weight: 600;
+      }
+
+      &:hover,
+      &.has-ev {
+        color: var(--el-color-primary, #0a57f0);
+      }
+    }
+
+    .item-del {
+      flex: none;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    &:hover .item-del {
+      opacity: 1;
+    }
+  }
+
+  .add-item {
+    width: 100%;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--el-text-color-secondary, #909399);
+
+    &:hover {
+      color: var(--el-color-primary, #0a57f0);
+    }
+  }
+
+  .atlas-foot {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    border-top: 1px solid var(--el-border-color-lighter, #ebeef5);
+    background: #fafbfd;
+  }
+
+  // 岗位图三段占满后，「新增」整块不渲染，动作条自己靠右
+  .foot-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    margin-left: auto;
+
+    // 与“新增”按钮同高，避免右侧两颗实心按钮显得压过左侧虚线框
+    .el-button {
+      margin-left: 0;
+    }
+
+    /* ★ 2026-11-11 测试记录第 2 条：清空与保存原来紧挨着、都是同款小按钮，误点率高。
+       现在：清空是浅色描边的危险按钮、和保存之间留 20px；保存加宽做主按钮；
+       误点清空后「撤销清空」就在旁边。 */
+    .btn-clear {
+      margin-right: 20px;
+    }
+
+    .btn-save {
+      min-width: 84px;
+    }
+
+    .btn-undo {
+      font-size: 12px;
+    }
+  }
+
+  // 动作条里的保存状态：与页头 meta-status 同口径，但只留文字（这里没有小圆点）
+  .foot-state {
+    font-size: 12px;
+    color: var(--el-text-color-secondary, #909399);
+    white-space: nowrap;
+
+    &.st-dirty {
+      color: var(--el-color-warning, #e6a23c);
+    }
+
+    &.st-saved {
+      color: var(--el-color-success, #67c23a);
+    }
+
+    &.st-error,
+    &.st-conflict {
+      color: var(--el-color-danger, #f56c6c);
+    }
+  }
+
+  .add-row {
+    flex: 1;
+    min-width: 0;
+    border-style: dashed;
+    color: var(--el-text-color-regular, #606266);
+
+    &:hover {
+      color: var(--el-color-primary, #0a57f0);
+      border-color: var(--el-color-primary, #0a57f0);
+    }
+  }
+
+  .atlas-tail {
+    margin-top: 10px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--el-text-color-secondary, #909399);
+
+    code {
+      padding: 0 4px;
+      background: rgba(0, 0, 0, 0.05);
+      border-radius: 3px;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * 只读态「彩色映射图」（2026-11-08 甲方要求：四图一表页要像样例那样五颜六色）
+ *
+ * ★ 只作用于 `.atlas-readonly`（四图一表 / 专家评审的只读表格）。
+ *   填报页 `.atlas-page` 保持白底可编辑 —— 在彩色块上填字会把输入框边界吞掉，
+ *   录入时看不清哪儿能点。
+ * ★ 配色的取法：直接对甲方样例截图取样（集成电路 / 机器人技术两张），
+ *   不凭肉眼调 —— 这一版的色值见下方注释。
+ * ★ 列定位靠 AtlasBoard 打的 `col-N`（首列不算，第二列即 col-2）：
+ *   图 1 七列、图 2 六列，颜色按「列」走；岗位图前两列颜色还要按「链段」走，
+ *   所以行上另带 `row-stage-*`。
+ * ------------------------------------------------------------------------- */
+.atlas-readonly {
+  .atlas-board {
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 6px 18px rgba(16, 68, 145, 0.12);
+    /* 彩色底在打印/导出 PDF 时必须保住，否则 Chrome 默认丢掉背景色 */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* 格子之间用白缝分隔（样例是色块拼接，不是细网格） */
+  .atlas-row + .atlas-row {
+    border-top: 2px solid #fff;
+  }
+
+  .cell {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 8px 10px;
+    border-right: 2px solid #fff;
+
+    &:last-child {
+      border-right: none;
+    }
+  }
+
+  .atlas-head-row .head-cell {
+    padding: 9px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    background: #2f7fc1;
+    border-right: 2px solid #fff;
+  }
+
+  /* 只读文本框彻底「隐形」：文字直接坐在色块上 */
+  .item-line {
+    gap: 4px;
+
+    .el-textarea__inner,
+    .el-input__inner {
+      padding: 0;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #22303f;
+      text-align: center;
+      background: transparent;
+      border-radius: 0;
+      box-shadow: none;
+      cursor: default;
+    }
+
+    /* 只读态文本节点（替代 textarea，见 AtlasBoard.vue 里的说明）：
+       与上面 input 的视觉对齐保持一致，但换行由 CSS 负责，长文本不再被裁 */
+    .ro-text {
+      flex: 1;
+      min-width: 0;
+      padding: 0;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #22303f;
+      text-align: center;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .cell-first {
+    background: transparent;
+  }
+
+  .first-main {
+    justify-content: center;
+  }
+
+  .seq {
+    background: rgba(255, 255, 255, 0.55);
+    color: #22303f;
+    font-weight: 700;
+  }
+
+  .ro-first {
+    font-size: 13px;
+    font-weight: 700;
+    color: #22303f;
+    text-align: center;
+    word-break: break-word;
+  }
+
+  /* 佐证回形针在彩色底上要能看见 */
+  .item-ev {
+    color: rgba(34, 48, 63, 0.45);
+
+    &:hover,
+    &.has-ev {
+      color: #0a57f0;
+    }
+  }
+
+  /* ---------------- 图 1 · 产业图：七列七色 ---------------- */
+  .industry-board {
+    .cell-first {
+      background: #17a7d5;
+
+      .ro-first,
+      .seq {
+        color: #fff;
+      }
+
+      .seq {
+        background: rgba(255, 255, 255, 0.28);
+      }
+    }
+
+    .cell.col-2 {
+      background: #f8d671;
+    }
+
+    .cell.col-3 {
+      background: #fbf6d6;
+    }
+
+    .cell.col-4 {
+      background: #bbdef2;
+    }
+
+    .cell.col-5 {
+      background: #7dc5e9;
+    }
+
+    .cell.col-6 {
+      background: #83c3ea;
+    }
+
+    .cell.col-7 {
+      background: #acd58e;
+    }
+
+    /* 时代码里可能多出「素养模块」列（with-literacy），给它一个同族的浅绿 */
+    .cell.col-8 {
+      background: #cfe3b5;
+    }
+  }
+
+  /* ---------------- 图 2 · 岗位图：前两列按链段、后四列蓝色系 ---------------- */
+  .post-board {
+    .atlas-row.row-stage-up {
+      --stage-bg: #bedcae;
+      --stage-soft: #e2f0da;
+    }
+
+    .atlas-row.row-stage-mid {
+      --stage-bg: #b7d9ea;
+      --stage-soft: #e2eef6;
+    }
+
+    .atlas-row.row-stage-down {
+      --stage-bg: #f7c95c;
+      --stage-soft: #fbe8bd;
+    }
+
+    .atlas-row.row-stage-none {
+      --stage-bg: #e4e7ed;
+      --stage-soft: #f4f4f5;
+    }
+
+    .cell-first {
+      background: var(--stage-bg, #e4e7ed);
+    }
+
+    .cell.col-2 {
+      background: var(--stage-soft, #f4f4f5);
+    }
+
+    .cell.col-3 {
+      background: #fbf9e7;
+    }
+
+    .cell.col-4 {
+      background: #deeef5;
+    }
+
+    .cell.col-5 {
+      background: #cff2fd;
+    }
+
+    .cell.col-6 {
+      background: #aed7ed;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * 纸张版式：让整张表落进一页纸宽
+ *
+ * 屏幕上的列宽是「够放下两行中文」估的（产业图 170+6×180 = 1250px），
+ * 只读表格还会 `width: max-content` 撑开 —— A4 横向可打印区只有约 1062px，
+ * 直接打印的结果是右边几列被裁掉（专家打印留档时看不到「核心课程」）。
+ *
+ * ★ 这里不用 `transform: scale()`：缩放会把整块渲染成位图大小，
+ *   分页高度算不对，长表反而只印出第一页。
+ * ★ 也不用 `.atlas-page` 限定：评分页 / 四图浏览外层没有这个类。
+ * ★ 2026-11-09 做成 mixin：打印与「html2canvas 截图导出 PDF」共用一套列宽/字号，
+ *   保证导出的图和纸质稿长得一样（截图导出拿不到 @media print 的规则）。
+ * ------------------------------------------------------------------------- */
+@mixin atlas-paper-layout {
+  .atlas-scroll {
+    overflow: visible !important;
+  }
+
+  .atlas-board {
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  /* 列宽改成按页宽均分，覆盖屏幕上的固定像素列宽 */
+  .industry-board .atlas-row {
+    grid-template-columns: 84px repeat(6, minmax(0, 1fr)) !important;
+    min-width: 0 !important;
+  }
+
+  .post-board .atlas-row {
+    grid-template-columns: 72px repeat(5, minmax(0, 1fr)) !important;
+    min-width: 0 !important;
+  }
+
+  .atlas-head-row .head-cell {
+    padding: 4px 3px !important;
+    font-size: 9px !important;
+    background: #2a6cb8 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .cell {
+    padding: 4px 3px !important;
+    font-size: 9px !important;
+    border-right-color: #bbb !important;
+  }
+
+  /* 彩色映射图：纸上保留色块与白缝，别被上面的 #bbb 细网格改回表格味 */
+  .atlas-readonly .atlas-board {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .atlas-readonly .cell,
+  .atlas-readonly .atlas-head-row .head-cell {
+    border-right: 2px solid #fff !important;
+  }
+
+  /* 长表格跨页时表头要重印：屏幕上是 grid 行，纸上按原生表格排 ——
+     `.atlas-head-row` 变成 table-header-group 后，浏览器会在每个续页自动重印表头，
+     否则第 2 页开头就是一行没有列名的“裸行”（945 号册子第 5 行就是这样）。
+     列宽沿用原比例：首列固定 84/72px，其余均分。
+     ★ 只在浏览器打印时启用：截图导出（html2canvas）由 JS 自己裁表头重贴，
+       而 html2canvas 对 `border-collapse: collapse` 的白缝支持不稳，保持 grid 更可控。 */
+  @media print {
+    .atlas-readonly .atlas-board {
+      display: table !important;
+      table-layout: fixed !important;
+      width: 100% !important;
+      border-collapse: collapse !important;
+    }
+
+    .atlas-readonly .atlas-row {
+      display: table-row !important;
+    }
+
+    .atlas-readonly .atlas-head-row {
+      display: table-header-group !important;
+    }
+
+    .atlas-readonly .cell {
+      display: table-cell !important;
+      vertical-align: middle !important;
+    }
+
+    .atlas-readonly .industry-board .cell:first-child {
+      width: 84px !important;
+    }
+
+    .atlas-readonly .post-board .cell:first-child {
+      width: 72px !important;
+    }
+  }
+
+  .atlas-readonly .atlas-row + .atlas-row {
+    border-top: 2px solid #fff !important;
+  }
+
+  /* 只读态格子里的文本框：字号压到 9px，否则一行放不下十来个字 */
+  .item-line {
+    gap: 0 !important;
+
+    .el-input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* 纸上必须换行：列宽被压窄后，单行显示等于把中间几列的文字截掉两头 */
+    .ro-text {
+      flex: 1;
+      min-width: 0;
+      padding: 0 !important;
+      font-size: 9px !important;
+      line-height: 1.45 !important;
+      white-space: pre-wrap !important;
+      word-break: break-word !important;
+      overflow-wrap: anywhere !important;
+    }
+
+    .el-textarea__inner {
+      padding: 0 !important;
+      font-size: 9px !important;
+      line-height: 1.45 !important;
+      overflow: hidden !important;
+    }
+
+    /* 佐证回形针在纸上是死链接，别挤占列宽 */
+    .item-ev,
+    .item-del {
+      display: none !important;
+    }
+  }
+
+  .seq {
+    display: none !important;
+  }
+
+  /* 一行不能被切到两页去 */
+  .atlas-row {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .atlas-head-row {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+}
+
+@media print {
+  @include atlas-paper-layout;
+}
+
+/* 导出 PDF（html2canvas 截图）：拿不到 @media print，用这个类在屏幕态套同一套纸张版式 */
+body.mju-pdf-mode {
+  @include atlas-paper-layout;
+}

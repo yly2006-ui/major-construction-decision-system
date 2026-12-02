@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.sztb.batch.mapper.EvalBatchMapper">
+
+    <!-- 统计批次号是否已存在（含所有行，唯一键 uk_batch_code 不区分任何标志） -->
+    <select id="countByCode" resultType="long">
+        select count(1)
+        from eval_batch
+        where batch_code = #{batchCode}
+    </select>
+
+    <!-- BR-ACAD-03：每学年同类型批次仅可存在一个进行中实例；已归档(archived)的不占名额 -->
+    <select id="countInProgressByYearType" resultType="long">
+        select count(1)
+        from eval_batch
+        where year_id = #{yearId}
+          and batch_type = #{batchType}
+          and stage &lt;&gt; 'archived'
+    </select>
+
+    <!-- 统计该学年下挂了多少批次 -->
+    <select id="countByYear" resultType="long">
+        select count(1)
+        from eval_batch
+        where year_id = #{yearId}
+    </select>
+
+    <!-- 快照守卫（snapshot → reviewing）：列出参评范围内尚未定格快照的专业名。
+         参评范围以 eval_batch_major.in_scope_flag='1' 为准；定格判定 = eval_submission.snapshot_id 非空
+         （冻结时由快照模块回填，B 线唯一允许写 A 线的字段） -->
+    <select id="selectUnfrozenMajorNames" resultType="string">
+        select distinct m.major_name
+        from eval_batch_major bm
+        join eval_submission s on s.batch_id = bm.batch_id and s.major_id = bm.major_id
+        join org_major m on m.major_id = bm.major_id
+        where bm.batch_id = #{batchId}
+          and bm.in_scope_flag = '1'
+          and s.snapshot_id is null
+        order by m.major_name
+    </select>
+</mapper>

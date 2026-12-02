@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.sztb.org.mapper.OrgMajorMapper">
+
+    <!-- 统计指定专业编码是否已存在（含已逻辑删除的，因为唯一键不区分 del_flag） -->
+    <select id="countByCode" resultType="long">
+        select count(1)
+        from org_major
+        where major_code = #{majorCode}
+    </select>
+
+    <!-- 统计该专业被多少个批次纳入参评范围（删除守卫） -->
+    <select id="countBatchMajor" resultType="long">
+        select count(1)
+        from eval_batch_major
+        where major_id = #{majorId}
+    </select>
+</mapper>

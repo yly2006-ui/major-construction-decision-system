@@ -1,0 +1,377 @@
+/**
+ * 四图一表 · 设计系统
+ * 迁移自 mvp/web/src/styles（variables.scss + index.scss），并适配若依的亮/暗主题。
+ *
+ * 用法：
+ *   · 全局工具类（.page-card / .page-title / .cat-* ...）已在 index.scss 中引入，直接用即可；
+ *   · 组件内需要 SCSS 变量时：@use '@/assets/styles/mju.scss' as mju;
+ */
+
+// ============ 设计 token ============
+
+// 主色（对齐 v2 MVP `variables.scss`：$primary-blue = #0a57f0）
+$mju-primary: #0a57f0;
+$mju-primary-dark: #0a57f0;
+
+// 五类目色（对齐 v2 MVP）
+$mju-cat-focus: #0a57f0; // 重点强化
+$mju-cat-upgrade: #00b42a; // 升级改造
+$mju-cat-fuse: #36cfc9; // 交叉融合
+$mju-cat-incubating: #ff7d00; // 培育观察
+$mju-cat-adjust: #f53f3f; // 结构调整
+
+// v2「盐池浅蓝渐变」卡片配色
+$mju-v2-page-bg: #ebf1fa;
+$mju-v2-card-bg-start: #fafcff;
+$mju-v2-card-bg-end: #fefeff;
+$mju-v2-card-header-start: #f8fafe;
+$mju-v2-card-header-end: rgba(245, 248, 255, 0);
+$mju-v2-card-header-line: #c2d6fa;
+$mju-v2-card-shadow: 0 4px 12px rgba(120, 135, 160, 0.18);
+$mju-v2-card-shadow-hover: 0 8px 24px rgba(120, 135, 160, 0.28);
+
+// 中性色
+$mju-text-primary: #1F2937;
+$mju-text-secondary: #6B7280;
+$mju-text-muted: #9CA3AF;
+$mju-border: #E5E7EB;
+$mju-bg-soft: #F8FAFC;
+
+// 状态色
+$mju-success: #16A34A;
+$mju-warning: #F59E0B;
+$mju-danger: #DC2626;
+$mju-info: #0EA5E9;
+
+// 圆角 / 阴影
+$mju-radius: 6px;
+$mju-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06);
+$mju-shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.08);
+
+// ============ CSS 变量（随亮/暗主题切换）============
+:root {
+  --mju-primary: #{$mju-primary};
+  --mju-primary-dark: #{$mju-primary-dark};
+
+  --mju-cat-focus: #{$mju-cat-focus};
+  --mju-cat-upgrade: #{$mju-cat-upgrade};
+  --mju-cat-fuse: #{$mju-cat-fuse};
+  --mju-cat-incubating: #{$mju-cat-incubating};
+  --mju-cat-adjust: #{$mju-cat-adjust};
+
+  --mju-text-primary: #{$mju-text-primary};
+  --mju-text-secondary: #{$mju-text-secondary};
+  --mju-text-muted: #{$mju-text-muted};
+  --mju-border: #{$mju-border};
+  --mju-bg-soft: #{$mju-bg-soft};
+  --mju-card-bg: #ffffff;
+  // 卡片描边（设计稿 P02：比 --mju-border 更浅的蓝灰，用于白底数据卡）
+  --mju-card-border: #e8eef7;
+  --mju-radius-card: 12px;
+
+  // ===== v2「盐池浅蓝渐变」卡片令牌 =====
+  --mju-page-bg: #{$mju-v2-page-bg};
+  --mju-card-bg-start: #{$mju-v2-card-bg-start};
+  --mju-card-bg-end: #{$mju-v2-card-bg-end};
+  // 卡片外描边（取 v2 MVP `.page-card` 的 border: 1px solid rgba(202,214,238,.4)，
+  // 略提透明度到 .55 以便在本工程更浅的底上仍看得出轮廓）
+  --mju-card-edge: rgba(202, 214, 238, 0.55);
+  --mju-card-header-start: #{$mju-v2-card-header-start};
+  --mju-card-header-end: #{$mju-v2-card-header-end};
+  --mju-card-header-line: #{$mju-v2-card-header-line};
+  --mju-card-shadow: #{$mju-v2-card-shadow};
+  --mju-card-shadow-hover: #{$mju-v2-card-shadow-hover};
+
+  --mju-radius: #{$mju-radius};
+  --mju-shadow-card: #{$mju-shadow-card};
+  --mju-shadow-hover: #{$mju-shadow-hover};
+
+  // 内容区底色（与 MVP 的 $bg-soft 一致）
+  --mju-app-bg: #{$mju-bg-soft};
+}
+
+html.dark {
+  --mju-text-primary: #e5eaf3;
+  --mju-text-secondary: #a3a6ad;
+  --mju-text-muted: #8b8f96;
+  --mju-border: #434343;
+  --mju-bg-soft: #1d1e1f;
+  --mju-card-bg: #1d1e1f;
+  --mju-card-border: #333639;
+  --mju-app-bg: #141414;
+
+  // v2 卡片令牌在暗色下退化为纯色面板（渐变与浅描边在深底上没有意义）
+  --mju-page-bg: #141414;
+  --mju-card-bg-start: #1d1e1f;
+  --mju-card-bg-end: #1d1e1f;
+  --mju-card-edge: #333639;
+  --mju-card-header-start: #262727;
+  --mju-card-header-end: #1d1e1f;
+  --mju-card-header-line: #434343;
+  --mju-card-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --mju-card-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --mju-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --mju-shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+// ============ 页面骨架 ============
+
+.mju-page {
+  padding: 24px;
+  font-family: 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif;
+  color: var(--mju-text-primary);
+}
+
+.page-card {
+  background: linear-gradient(180deg, var(--mju-card-bg-start), var(--mju-card-bg-end));
+  padding: 20px;
+  border-radius: var(--mju-radius-card);
+  border: 1px solid var(--mju-card-edge);
+  box-shadow: var(--mju-card-shadow);
+  margin-bottom: 16px;
+  transition: box-shadow 0.2s, border-color 0.2s;
+
+  &:hover {
+    box-shadow: var(--mju-card-shadow-hover);
+  }
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+// ============ v2 页头与卡头（新页面与重排页面统一使用）============
+
+// 页头：大标题 + P 编号胶囊 + 副标题（面包屑可选，放 .mju-head-row 之前）
+.mju-page-head {
+  padding: 4px 0 12px;
+
+  .mju-head-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .mju-head-title {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: var(--mju-text-primary);
+  }
+
+  .mju-head-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #0a57f0 0%, #347af0 100%);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+  }
+
+  .mju-head-sub {
+    font-size: 13px;
+    color: var(--mju-text-muted);
+    margin: 4px 0 0;
+    display: flex;
+    align-items: center;
+    .mju-head-info{
+      padding-right: 10px;
+      padding-left: 5px;
+    }
+  }
+}
+
+// 卡头：浅蓝渐变带 + 底部细线。用在 .page-card 里作首个子元素（负 margin 抵消卡片内边距）
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  margin: -20px -20px 14px;
+  position: relative;
+  background: linear-gradient(90deg, var(--mju-card-header-start), var(--mju-card-header-end));
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--mju-card-header-line) 0%, rgba(205, 226, 255, 0.2) 100%);
+  }
+
+  .card-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--mju-primary);
+  }
+
+  .card-title-icon {
+    width: 16px;
+    height: 20px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .card-head-extra {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+// 查询条卡片：直接加在 `el-form`（或查询容器）上，与 .page-card 连用
+//   <el-form :model="query" inline class="page-card filter-card">
+// 作用：白卡内紧凑横排，收紧 el-form-item 的默认下边距
+.filter-card {
+  padding: 14px 18px;
+  margin-bottom: 14px;
+
+  .el-form-item {
+    margin-bottom: 0;
+    margin-right: 14px;
+  }
+
+  .el-form-item:last-child {
+    margin-right: 0;
+  }
+}
+
+// 列表卡片：表格 + 分页的容器（与 .page-card 连用，配 .card-header 作首子元素）
+.table-card {
+  padding: 20px;
+
+  // 卡头下的表格不再需要额外上边距
+  > .card-header + .el-table,
+  > .card-header + .el-row,
+  > .card-header + .toolbar {
+    margin-top: 0;
+  }
+
+  > .pagination-container {
+    margin-bottom: 0;
+  }
+}
+
+.page-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 4px 0;
+  color: var(--mju-text-primary);
+}
+
+.page-subtitle {
+  font-size: 13px;
+  color: var(--mju-text-secondary);
+  margin-bottom: 16px;
+}
+
+.card-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mju-text-primary);
+}
+
+.mju-divider {
+  height: 1px;
+  background: var(--mju-border);
+  margin: 16px 0;
+}
+
+// ============ 五类目色 ============
+
+.cat-focus {
+  color: var(--mju-cat-focus);
+}
+.cat-upgrade {
+  color: var(--mju-cat-upgrade);
+}
+.cat-fuse {
+  color: var(--mju-cat-fuse);
+}
+.cat-incubating {
+  color: var(--mju-cat-incubating);
+}
+.cat-adjust {
+  color: var(--mju-cat-adjust);
+}
+
+.cat-bg-focus {
+  background: rgba(43, 91, 255, 0.08);
+  // border-color: $mju-cat-focus !important;
+  border-color: rgba(120, 135, 160, 0.08) !important;
+}
+.cat-bg-upgrade {
+  background: rgba(22, 163, 74, 0.08);
+  // border-color: $mju-cat-upgrade !important;
+  border-color: rgba(0, 180, 42, 0.12) !important;
+}
+.cat-bg-fuse {
+  background: rgba(147, 51, 234, 0.08);
+  border-color: $mju-cat-fuse !important;
+}
+.cat-bg-incubating {
+  background: rgba(245, 158, 11, 0.08);
+  border-color: $mju-cat-incubating !important;
+}
+.cat-bg-adjust {
+  background: rgba(220, 38, 38, 0.08);
+  border-color: $mju-cat-adjust !important;
+  border-color: rgba(245, 63, 63, 0.12) !important;
+}
+
+// ============ 通用装饰 ============
+
+.demo-hint {
+  background: linear-gradient(90deg, #fff7e6 0%, #fff1d6 100%);
+  border-left: 3px solid #f59e0b;
+  padding: 8px 14px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: #92400e;
+  border-radius: 4px;
+}
+
+.locked-overlay {
+  position: relative;
+
+  &::after {
+    content: '已锁定';
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    background: rgba(31, 41, 55, 0.85);
+    color: #fff;
+    padding: 2px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+}
+
+// 表格表头底色与 MVP 一致
+.br-table th,
+.mju-table th {
+  background: var(--mju-bg-soft) !important;
+}
+
+// 页面容器（若依默认 padding 20px，这里对齐 MVP 的 24px）
+.mju-page.app-container,
+.mju-page .app-container {
+  padding: 0;
+}

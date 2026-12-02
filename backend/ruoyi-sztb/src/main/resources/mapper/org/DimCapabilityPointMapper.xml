@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.sztb.org.mapper.DimCapabilityPointMapper">
+
+    <!-- 统计「专业+能力点名」联合键是否已存在（uk_cap_major_name，含已逻辑删除的） -->
+    <select id="countByMajorName" resultType="long">
+        select count(1)
+        from dim_capability_point
+        where major_id = #{majorId}
+          and cap_name = #{capName}
+    </select>
+
+    <!-- 统计该能力点被多少条三维映射引用（删除守卫） -->
+    <select id="countCapMapRef" resultType="long">
+        select count(1)
+        from fill_post_course_map
+        where cap_id = #{capId}
+    </select>
+</mapper>

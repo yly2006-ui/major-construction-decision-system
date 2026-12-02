@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.sztb.batch.mapper.EvalSchoolYearMapper">
+
+    <!-- 统计学年号是否已存在（含所有行，唯一键 uk_year_code 不区分任何标志） -->
+    <select id="countByCode" resultType="long">
+        select count(1)
+        from eval_school_year
+        where year_code = #{yearCode}
+    </select>
+
+    <!-- 把当前学年的 is_current 清零：主时钟切换的第一步，须与置一在同事务内 -->
+    <update id="clearCurrent">
+        update eval_school_year
+        set is_current = '0'
+        where is_current = '1'
+    </update>
+
+    <!-- 统计当前学年条数，正常恒为 0 或 1 -->
+    <select id="countCurrent" resultType="long">
+        select count(1)
+        from eval_school_year
+        where is_current = '1'
+    </select>
+</mapper>

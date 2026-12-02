@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.sztb.fill.mapper.FillPostMapMapper">
+
+    <!-- 统计该册子已填几个核心岗位（列表页计数 + 提交校验探针） -->
+    <select id="countBySubmission" resultType="long">
+        select count(1)
+        from fill_post_map
+        where submission_id = #{submissionId}
+    </select>
+
+    <!-- 回填「数据来源是否充分」（BR-FILL-03 要求来源类别 ≥2）。
+         source_flags 是逗号分隔多选，类别数 = 逗号数 + 1。
+
+         空值必须先显式排除：空串 length('') - length(replace('', ',', '')) + 1 也算出 1，
+         不排除的话「一个来源都没选」会被判成「已选 1 类」，把黄标吞掉。
+
+         阈值由参数 evidenceFloor.postSourceKinds 传入（服务层从参数表读，默认 2），此处不写死。 -->
+    <update id="refreshSourceEnoughFlag">
+        update fill_post_map
+        set source_enough_flag = case
+                when source_flags is null or trim(source_flags) = '' then '0'
+                when (length(source_flags) - length(replace(source_flags, ',', '')) + 1) >= #{sourceKinds} then '1'
+                else '0'
+            end
+        where post_id = #{postId}
+    </update>
+</mapper>

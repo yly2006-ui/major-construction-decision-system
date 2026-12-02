@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.sztb.fill.mapper.EvalTimeCostMapper">
+
+    <!-- 取某册子某模块的埋点行（打开编辑器时回显已累计时长）。
+         列名逐个写别名：本实体不继承 BaseEntity，没有 MP 的驼峰映射兜底，写全最稳。 -->
+    <select id="selectBySubmissionAndModule" resultType="com.ruoyi.sztb.fill.domain.entity.EvalTimeCost">
+        select id            as id,
+               submission_id as submissionId,
+               major_id      as majorId,
+               module_code   as moduleCode,
+               open_at       as openAt,
+               first_save_at as firstSaveAt,
+               submit_at     as submitAt,
+               save_count    as saveCount,
+               net_minutes   as netMinutes,
+               idle_minutes  as idleMinutes,
+               create_time   as createTime,
+               update_time   as updateTime
+        from eval_time_cost
+        where submission_id = #{submissionId}
+          and module_code = #{moduleCode}
+    </select>
+
+    <!-- 累加一次暂存增量：插入或按 uk_tc_sub_module 更新，一条 SQL 兜住首次插入与并发。
+         不用「先 select 再判断」的写法：并发下两个请求都查不到、都去 insert，会撞唯一键。
+
+         为什么 major_id 要从册子上取：本列在库中 NOT NULL 且无默认值，
+         而方法签名刻意不带它（调用方只有 submissionId），eval_submission 是专业的唯一事实源。
+         用 insert ... select：册子不存在时一行都不插，不会把脏埋点写进库。
+
+         net_minutes / idle_minutes 用累加而不是覆盖 —— 前端只报增量，服务端 clamp 后再落；
+         save_count 每次暂存 +1，是「疑难度」的代理指标。
+
+         open_at / first_save_at / submit_at 是「首次/最后一次」语义，刻意不出现在这里：
+         走本方法会被顺手覆盖成 now，那是错误数据，它们由服务层单独 update。 -->
+    <insert id="accumulate">
+        insert into eval_time_cost
+            (submission_id, major_id, module_code, save_count, net_minutes, idle_minutes, create_time, update_time)
+        select #{submissionId},
+               s.major_id,
+               #{moduleCode},
+               1,
+               #{netDelta},
+               #{idleDelta},
+               #{now},
+               #{now}
+        from eval_submission s
+        where s.submission_id = #{submissionId}
+        on duplicate key update net_minutes  = net_minutes + values(net_minutes),
+                                idle_minutes = idle_minutes + values(idle_minutes),
+                                save_count   = save_count + 1,
+                                update_time  = values(update_time)
+    </insert>
+
+    <!-- 批次维度的耗时汇总（模板优化 / 帮扶派单的参数校准）。
+
+         ⚠️ 刻意只出「模块 × 统计量」：不 select major_id、不 select 填报人，也不 group by 它们。
+         BR-FILL-07 明写「不入个人考核」—— 一旦按人或按专业出排行，填报耗时立刻变成考核指标，
+         前端也会跟着填假数据。要加维度请先改需求。
+
+         净时长口径：net_minutes 已剔除无操作挂起（阈值走参数 ability.idleMinutes），直接参与统计。 -->
+    <select id="summaryByBatch" resultType="map">
+        select t.module_code                 as module_code,
+               round(avg(t.net_minutes), 1)  as avg_net,
+               max(t.net_minutes)            as max_net,
+               min(t.net_minutes)            as min_net,
+               count(1)                      as cnt
+        from eval_time_cost t
+        join eval_submission s on s.submission_id = t.submission_id
+        where s.batch_id = #{batchId}
+        group by t.module_code
+        order by t.module_code
+    </select>
+</mapper>

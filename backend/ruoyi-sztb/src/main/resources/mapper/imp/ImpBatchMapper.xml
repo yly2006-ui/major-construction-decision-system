@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.sztb.imp.mapper.ImpBatchMapper">
+
+    <!-- 同一份源文件在同一学年同一数据类型下已存在的批次数（已驳回的不算，驳回是为了让用户改了重传） -->
+    <select id="countByFileYearType" resultType="long">
+        select count(1)
+        from imp_batch
+        where file_id = #{fileId}
+          and year_id = #{yearId}
+          and data_type = #{dataType}
+          and status &lt;&gt; 'rejected'
+    </select>
+
+    <!-- 同学年同数据类型下「在途」的批次数（并行导入拦截）
+         在途 = uploaded / validating / diff_confirm，即四步流程还没走完的。
+         故意**不含 stored**：一批数据入库后，校验失败的那些行并不在 imp_row_data 里，
+         要补齐只能再导一批 —— 若 stored 也占名额，失败行就永远补不上。
+         跨批的重复键由 ImpRowDataMapper.selectStoredKeys 另行拦截（不覆盖既有数据）。 -->
+    <select id="countActiveByYearType" resultType="long">
+        select count(1)
+        from imp_batch
+        where year_id = #{yearId}
+          and data_type = #{dataType}
+          and status in ('uploaded', 'validating', 'diff_confirm')
+    </select>
+</mapper>

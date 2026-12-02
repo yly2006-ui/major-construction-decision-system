@@ -1,0 +1,120 @@
+######################################################################
+# Build Tools
+
+.gradle
+/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+######################################################################
+# IDE
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### JRebel ###
+rebel.xml
+
+### NetBeans ###
+nbproject/private/
+build/*
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+
+######################################################################
+# Others
+*.log
+*.xml.versionsBackup
+*.swp
+
+!*/build/*.java
+!*/build/*.html
+!*/build/*.xml
+
+######################################################################
+# 本地专用文件 —— 只在本机使用，绝不提交（详见 GIT-RULES.md）
+######################################################################
+
+# AI 助手工作目录（WorkBuddy 等）
+.workbuddy/
+.workbuddy
+.workbuddy-ai/
+.trae/
+
+# AI 产物输出目录（进度报告等过程件，2026-10-02 补）
+/output/
+
+# 本地开发文档：写给自己看的，不进仓库
+SETUP.md
+PLATFORM-QUESTIONS.md
+GIT-RULES.md
+MYBATIS-PLUS.md
+KNIFE4J.md
+B-LINE-PLAN.md
+B-LINE-PLAN-LATEST.md
+MODULE-05-GUIDE.md
+MODULE-05-DESIGN.md
+MODULE-05-08-API-DETAIL.md
+MEETING-CHECKLIST-VERIFIED.md
+CODE-REVIEW-JAVA-STYLE.md
+B-LINE-PATCH-10-TRACE.md
+B-LINE-REQ-TRACE.md
+B-LINE-GAP-AUDIT.md
+B-LINE-AUDIT-V2.md
+B-LINE-API-DOCS.md
+AUDIT-B-LINE-2026-09-18.md
+AUDIT-B-LINE-2026-09-18-R2.md
+MVP-VS-B-LINE-DIFF.md
+MODULE-06-DESIGN.md
+MODULE-07-DESIGN.md
+MODULE-06-PLAN.md
+MODULE-08-GUIDE.md
+SNAPFILE-FULLCHECK-*.md
+B-LINE-CODE-REVIEW-*.md
+B-LINE-BIZ-REVIEW-*.md
+B-LINE-MEETING-QUESTIONS-*.md
+B-LINE-OPEN-QUESTIONS-*.md
+B-LINE-NOT-IN-MEETING-*.md
+B-LINE-SWAGGER-AUDIT-*.md
+B-LINE-FOURMAP-GAP-*.md
+B-LINE-YEARID-GAP-*.md
+MVP-FULL-DIFF-*.md
+B-LINE-QUESTIONS-FOR-CLIENT-*.md
+B-LINE-FRONTEND-QA-*.md
+MODULE-PROGRESS-*.md
+B-LINE-FRONTEND-PROGRESS-*.md
+B-LINE-PROGRESS-*.md
+FRONTEND-PROGRESS-*.md
+
+# 其他本地笔记
+*.local.md
+*-notes.md
+
+# 运行时产生的目录
+logs/
+uploadPath/
+profile/
+
+# 面试/演示用的临时文件
+*.tmp
+*.bak
+~$*
+
+# B 线过程件：测试报告/流程文档留本地不进仓库（35a6d68/16600ed 先例）
+M0[1-8]-API-TEST-REPORT-*.md
+B-LINE-FLOW-DOCUMENT-*.md
